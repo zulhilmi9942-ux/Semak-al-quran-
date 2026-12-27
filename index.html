@@ -1,218 +1,115 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Semak Hafazan Al-Quran (Ikut Juzuk)</title>
-    <style>
-        body { font-family: sans-serif; background-color: #f0f2f5; color: #222; margin: 0; padding: 12px; text-align: center; direction: ltr; }
-        .container { max-width: 700px; margin: auto; background: white; padding: 15px; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-        h2 { color: #1e6f5c; margin: 0 0 12px 0; font-size: 20px; }
-        .controls { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
-        select, button { padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 14px; }
-        select { flex: 1; min-width: 105px; background: #fff; font-weight: bold; }
-        .toggle-btn { background-color: #e9ecef; color: #333; font-weight: bold; cursor: pointer; flex: 1; min-width: 125px; border: 1px solid #ced4da; }
-        .toggle-btn.active { background-color: #1e6f5c; color: white; border-color: #1e6f5c; }
-        #mic-btn { width: 100%; background-color: #1e6f5c; color: white; border: none; font-weight: bold; cursor: pointer; margin-top: 8px; font-size: 16px; padding: 12px; }
-        #mic-btn.recording { background-color: #d9534f; }
-        #quran-display { direction: rtl; text-align: justify; font-size: 26px; line-height: 2.3; margin: 15px 0; padding: 15px; background: #fffdf7; border-radius: 10px; border: 1px solid #e6dec8; min-height: 250px; max-height: 55vh; overflow-y: auto; }
-        .surah-header { display: block; text-align: center; background: #e8f3ef; color: #1e6f5c; font-weight: bold; font-size: 20px; padding: 6px; margin: 10px 0; border-radius: 6px; }
-        .word { display: inline-block; margin: 0 3px; padding: 1px 4px; border-radius: 4px; }
-        .hidden-word { color: transparent !important; background-color: #e2e6ea; border-bottom: 2px dashed #adb5bd; user-select: none; }
-        .correct { color: #198754 !important; background-color: transparent !important; font-weight: bold; }
-        .wrong { color: #dc3545 !important; background-color: #ffe6e6 !important; font-weight: bold; text-decoration: underline; }
-        .ayah-num { color: #1e6f5c; font-size: 18px; margin: 0 4px; font-weight: bold; }
-        #status { font-size: 13px; color: #555; margin-top: 8px; }
-        #heard-text { direction: rtl; font-size: 16px; color: #444; margin-top: 10px; background: #f1f3f5; padding: 8px; border-radius: 8px; min-height: 24px; }
-    </style>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Semak Hafazan</title>
+<style>
+body{font-family:sans-serif;background:#f0f2f5;color:#222;margin:0;padding:12px;text-align:center;direction:ltr}
+.box{max-width:700px;margin:auto;background:#fff;padding:15px;border-radius:15px;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+h2{color:#1e6f5c;margin:0 0 12px;font-size:20px}
+.row{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+select,button{padding:10px;border-radius:8px;border:1px solid #ccc;font-size:14px;font-weight:bold}
+select{flex:1;min-width:105px;background:#fff}
+.tgl{background:#e9ecef;color:#333;cursor:pointer;flex:1;min-width:125px}
+.tgl.on{background:#1e6f5c;color:#fff;border-color:#1e6f5c}
+#mic{width:100%;background:#1e6f5c;color:#fff;border:none;cursor:pointer;margin-top:8px;font-size:16px;padding:12px}
+#mic.rec{background:#d9534f}
+#disp{direction:rtl;text-align:justify;font-size:26px;line-height:2.3;margin:15px 0;padding:15px;background:#fffdf7;border-radius:10px;border:1px solid #e6dec8;min-height:250px;max-height:55vh;overflow-y:auto}
+.hdr{display:block;text-align:center;background:#e8f3ef;color:#1e6f5c;font-weight:bold;font-size:19px;padding:6px;margin:10px 0;border-radius:6px}
+.w{display:inline-block;margin:0 3px;padding:1px 4px;border-radius:4px}
+.hid{color:transparent!important;background:#e2e6ea;border-bottom:2px dashed #adb5bd;user-select:none}
+.ok{color:#198754!important;background:transparent!important;font-weight:bold}
+.err{color:#dc3545!important;background:#ffe6e6!important;font-weight:bold;text-decoration:underline}
+.num{color:#1e6f5c;font-size:18px;margin:0 4px;font-weight:bold}
+#st{font-size:13px;color:#555;margin-top:8px}
+#hrd{direction:rtl;font-size:16px;color:#444;margin-top:10px;background:#f1f3f5;padding:8px;border-radius:8px;min-height:24px}
+</style>
 </head>
 <body>
-
-<div class="container">
-    <h2>Semak Hafazan (Ikut Juzuk)</h2>
-    <div class="controls">
-        <select id="juz-select"></select>
-        <select id="page-select"></select>
-        <button id="hafazan-toggle" class="toggle-btn active">🙈 Hafazan: ON</button>
-    </div>
-    <div id="quran-display">Memuatkan data Al-Quran...</div>
-    <button id="mic-btn">🎤 Mula Baca (Tekan)</button>
-    <div id="status">Status: Sedia</div>
-    <div id="heard-text">Bacaan dikesan akan muncul di sini...</div>
+<div class="box">
+<h2>Semak Hafazan (Juzuk 1-30)</h2>
+<div class="row">
+<select id="juz"></select><select id="pg"></select>
+<button id="tgl" class="tgl on">🙈 Hafazan: ON</button>
 </div>
-
+<div id="disp">Memuatkan Al-Quran...</div>
+<button id="mic">🎤 Mula Baca (Tekan)</button>
+<div id="st">Status: Sedia</div>
+<div id="hrd">Bacaan dikesan akan muncul di sini...</div>
+</div>
 <script>
-    const juzSelect = document.getElementById('juz-select');
-    const pageSelect = document.getElementById('page-select');
-    const hafazanToggle = document.getElementById('hafazan-toggle');
-    const quranDisplay = document.getElementById('quran-display');
-    const micBtn = document.getElementById('mic-btn');
-    const statusText = document.getElementById('status');
-    const heardText = document.getElementById('heard-text');
+const juzS=document.getElementById('juz'),pgS=document.getElementById('pg'),tgl=document.getElementById('tgl'),disp=document.getElementById('disp'),mic=document.getElementById('mic'),st=document.getElementById('st'),hrd=document.getElementById('hrd');
+const jPages="1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582".split(',').map(Number);
+const jRefs="1:1,2:142,2:253,3:93,4:24,4:148,5:82,6:111,7:88,8:41,9:93,11:6,12:53,15:1,17:1,18:75,21:1,23:1,25:21,27:56,29:46,33:31,36:28,39:32,41:47,46:1,51:31,58:1,67:1,78:1".split(',').map(s=>s.split(':').map(Number));
+let flat=[],pMap={},words=[],isHaf=true,isRec=false,idx=0,trans=false;
 
-    const juzStartPages = "1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582".split(',').map(Number);
-    const juzStartRefs = "1:1,2:142,2:253,3:93,4:24,4:148,5:82,6:111,7:88,8:41,9:93,11:6,12:53,15:1,17:1,18:75,21:1,23:1,25:21,27:56,29:46,33:31,36:28,39:32,41:47,46:1,51:31,58:1,67:1,78:1".split(',').map(s => s.split(':').map(Number));
+for(let j=1;j<=30;j++)juzS.add(new Option("Juzuk "+j,j));
+for(let i=1;i<=604;i++)pgS.add(new Option("M/S "+i,i));
 
-    let quranData = [];
-    let allAyahsFlat = [];
-    let pageMap = {};
-    let pageWords = [];
-    let isHafazanMode = true;
-    let isRecording = false;
-    let currentWordIndex = 0;
-    let isTransitioning = false;
+fetch(atob("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9xdXJhbi1qc29uQDMuMS4yL2Rpc3QvcXVyYW4uanNvbg=="))
+.then(r=>r.json()).then(d=>{
+d.forEach(s=>s.verses.forEach(v=>flat.push({sId:s.id,sName:s.name,sEn:s.transliteration,aId:v.id,txt:v.text})));
+let jIdx=jRefs.map(r=>flat.findIndex(a=>a.sId===r[0]&&a.aId===r[1]));jIdx.push(flat.length);
+for(let j=0;j<30;j++){
+let sI=jIdx[j],eI=jIdx[j+1],sP=jPages[j],eP=j<29?jPages[j+1]-1:604,nP=eP-sP+1,tot=eI-sI;
+for(let p=0;p<nP;p++)pMap[sP+p]=flat.slice(sI+Math.floor(p*tot/nP),sI+Math.floor((p+1)*tot/nP));
+}
+loadP(1);
+}).catch(()=>disp.innerText="Ralat internet. Sila muat semula.");
 
-    for (let j = 1; j <= 30; j++) {
-        let opt = document.createElement('option');
-        opt.value = j;
-        opt.text = "Juzuk " + j;
-        juzSelect.appendChild(opt);
-    }
+function syncJ(p){for(let j=29;j>=0;j--)if(p>=jPages[j]){juzS.value=j+1;break;}}
+juzS.onchange=()=>{let p=jPages[juzS.value-1];pgS.value=p;loadP(p);};
+pgS.onchange=()=>{let p=+pgS.value;syncJ(p);loadP(p);};
+tgl.onclick=()=>{
+isHaf=!isHaf;tgl.innerText=isHaf?"🙈 Hafazan: ON":"👁️ Bacaan: OFF";tgl.classList.toggle('on',isHaf);
+words.forEach((_,i)=>{let e=document.getElementById('w'+i);if(e&&!e.classList.contains('ok')&&!e.classList.contains('err'))e.classList.toggle('hid',isHaf);});
+};
 
-    for (let i = 1; i <= 604; i++) {
-        let opt = document.createElement('option');
-        opt.value = i;
-        opt.text = "M/S " + i;
-        pageSelect.appendChild(opt);
-    }
+function loadP(p){
+disp.innerHTML='';disp.scrollTop=0;words=[];idx=0;trans=false;let lS=0,c=0;
+(pMap[p]||[]).forEach(a=>{
+if(a.sId!==lS){let h=document.createElement('div');h.className='hdr';h.innerText=a.sName+" ("+a.sEn+")";disp.appendChild(h);lS=a.sId;}
+a.txt.split(' ').forEach(w=>{if(w.trim()){
+words.push(w);let sp=document.createElement('span');sp.innerText=w;sp.className=isHaf?'w hid':'w';sp.id='w'+c;
+sp.onclick=()=>sp.classList.remove('hid');disp.appendChild(sp);c++;
+}});
+let b=document.createElement('span');b.className='num';b.innerText=" ﴿"+a.aId+"﴾ ";disp.appendChild(b);
+});
+}
 
-    const cdnUrl = atob("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9xdXJhbi1qc29uQDMuMS4yL2Rpc3QvcXVyYW4uanNvbg==");
+function nextP(){
+if(idx>=words.length&&!trans&&words.length>0){
+let cP=+pgS.value;
+if(cP<604){trans=true;let nP=cP+1;st.innerText="Tamat M/S "+cP+" -> M/S "+nP+"...";setTimeout(()=>{pgS.value=nP;syncJ(nP);loadP(nP);st.innerText="Mendengar Juzuk "+juzS.value+" (M/S "+nP+")...";},1000);}
+else st.innerText="Khatam! Tamat Juzuk 30.";
+}
+}
 
-    fetch(cdnUrl)
-        .then(res => res.json())
-        .then(data => {
-            quranData = data;
-            buildPageMapping();
-            loadPage(1);
-        })
-        .catch(() => {
-            quranDisplay.innerText = "Gagal memuat turun data. Sila semak sambungan internet.";
-        });
-
-    function buildPageMapping() {
-        quranData.forEach(surah => {
-            surah.verses.forEach(v => {
-                allAyahsFlat.push({
-                    surahId: surah.id,
-                    surahName: surah.name,
-                    surahEn: surah.transliteration,
-                    ayahId: v.id,
-                    text: v.text
-                });
-            });
-        });
-
-        let juzIndices = juzStartRefs.map(ref => 
-            allAyahsFlat.findIndex(a => a.surahId === ref[0] && a.ayahId === ref[1])
-        );
-        juzIndices.push(allAyahsFlat.length);
-
-        for (let j = 0; j < 30; j++) {
-            let startIdx = juzIndices[j];
-            let endIdx = juzIndices[j + 1];
-            let startPage = juzStartPages[j];
-            let endPage = (j < 29) ? juzStartPages[j + 1] - 1 : 604;
-            let numPages = endPage - startPage + 1;
-            let totalAyahsInJuz = endIdx - startIdx;
-
-            for (let p = 0; p < numPages; p++) {
-                let pStart = startIdx + Math.floor((p * totalAyahsInJuz) / numPages);
-                let pEnd = startIdx + Math.floor(((p + 1) * totalAyahsInJuz) / numPages);
-                pageMap[startPage + p] = allAyahsFlat.slice(pStart, pEnd);
-            }
-        }
-    }
-
-    function syncJuzWithPage(pageNum) {
-        let detectedJuz = 1;
-        for (let j = 0; j < juzStartPages.length; j++) {
-            if (pageNum >= juzStartPages[j]) detectedJuz = j + 1;
-            else break;
-        }
-        juzSelect.value = detectedJuz;
-    }
-
-    juzSelect.addEventListener('change', () => {
-        const startPage = juzStartPages[parseInt(juzSelect.value) - 1];
-        pageSelect.value = startPage;
-        loadPage(startPage);
-    });
-
-    pageSelect.addEventListener('change', () => {
-        const pageNum = parseInt(pageSelect.value);
-        syncJuzWithPage(pageNum);
-        loadPage(pageNum);
-    });
-
-    hafazanToggle.addEventListener('click', () => {
-        isHafazanMode = !isHafazanMode;
-        hafazanToggle.innerText = isHafazanMode ? "🙈 Hafazan: ON" : "👁️ Bacaan: OFF";
-        hafazanToggle.classList.toggle('active', isHafazanMode);
-        pageWords.forEach((_, idx) => {
-            const el = document.getElementById('word-' + idx);
-            if (el && !el.classList.contains('correct') && !el.classList.contains('wrong')) {
-                if (isHafazanMode) el.classList.add('hidden-word');
-                else el.classList.remove('hidden-word');
-            }
-        });
-    });
-
-    function loadPage(pageNum) {
-        const ayahs = pageMap[pageNum] || [];
-        quranDisplay.innerHTML = '';
-        quranDisplay.scrollTop = 0;
-        pageWords = [];
-        currentWordIndex = 0;
-        isTransitioning = false;
-        let lastSurah = 0;
-        let wordCounter = 0;
-
-        ayahs.forEach(ayah => {
-            if (ayah.surahId !== lastSurah) {
-                let header = document.createElement('div');
-                header.className = 'surah-header';
-                header.innerText = ayah.surahName + " (" + ayah.surahEn + ")";
-                quranDisplay.appendChild(header);
-                lastSurah = ayah.surahId;
-            }
-
-            ayah.text.split(' ').forEach(word => {
-                if (word.trim().length > 0) {
-                    pageWords.push(word);
-                    let span = document.createElement('span');
-                    span.innerText = word;
-                    span.className = isHafazanMode ? 'word hidden-word' : 'word';
-                    span.id = 'word-' + wordCounter;
-                    span.addEventListener('click', () => span.classList.remove('hidden-word'));
-                    quranDisplay.appendChild(span);
-                    wordCounter++;
-                }
-            });
-
-            let badge = document.createElement('span');
-            badge.className = 'ayah-num';
-            badge.innerText = " ﴿" + ayah.ayahId + "﴾ ";
-            quranDisplay.appendChild(badge);
-        });
-    }
-
-    function checkPageCompletion() {
-        if (currentWordIndex >= pageWords.length && !isTransitioning && pageWords.length > 0) {
-            const currentPage = parseInt(pageSelect.value);
-            if (currentPage < 604) {
-                isTransitioning = true;
-                const nextPage = currentPage + 1;
-                statusText.innerText = "Tamat M/S " + currentPage + ". Beralih ke M/S " + nextPage + "...";
-                setTimeout(() => {
-                    pageSelect.value = nextPage;
-                    syncJuzWithPage(nextPage);
-                    loadPage(nextPage);
-                    statusText.innerText = "Mendengar Juzuk " + juzSelect.value + " (M/S " + nextPage + ")...";
-                }, 1000);
-            } else {
-                statusText.innerText = "Khatam! Tamat Juzuk 30.";
-            }
-        }
-    }
-
-    function normalizeArabic(text) {
+const norm=t=>t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').trim();
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR)st.innerText="Sila guna Chrome.";
+else{
+const rec=new SR();rec.lang='ar-SA';rec.continuous=true;rec.interimResults=true;
+mic.onclick=()=>{
+if(!isRec){rec.start();isRec=true;mic.innerText='🛑 Berhenti Baca';mic.classList.add('rec');st.innerText="Mendengar Juzuk "+juzS.value+" (M/S "+pgS.value+")...";}
+else{rec.stop();isRec=false;mic.innerText='🎤 Mula Baca (Tekan)';mic.classList.remove('rec');st.innerText='Status: Berhenti';}
+};
+rec.onresult=e=>{
+if(trans)return;let txt='';for(let i=e.resultIndex;i<e.results.length;++i)txt+=e.results[i][0].transcript+' ';
+hrd.innerText="Dikesan: "+txt;
+norm(txt).split(' ').filter(Boolean).forEach(sw=>{
+if(idx>=words.length||trans)return;
+let tw=norm(words[idx]),el=document.getElementById('w'+idx);
+if(sw===tw){el.className='w ok';el.scrollIntoView({behavior:'smooth',block:'center'});idx++;nextP();}
+else{
+let m=-1;for(let k=1;k<=3;k++)if(idx+k<words.length&&sw===norm(words[idx+k])){m=idx+k;break;}
+if(m!==-1){for(let s=idx;s<m;s++)document.getElementById('w'+s).className='w err';let mEl=document.getElementById('w'+m);mEl.className='w ok';mEl.scrollIntoView({behavior:'smooth',block:'center'});idx=m+1;nextP();}
+else el.className='w err';
+}
+});
+};
+rec.onend=()=>{if(isRec)rec.start();};
+}
+</script>
+</body>
+</html>
