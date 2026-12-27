@@ -39,23 +39,26 @@
     const statusText = document.getElementById('status');
     const heardText = document.getElementById('heard-text');
 
+    let quranData = [];
     let currentWords = [];
     let isRecording = false;
-const baseApi = atob("aHR0cHM6Ly9hcGkuYWxxdXJhbi5jbG91ZC92MQ==");
- 
 
- 
- 
+    const cdnUrl = atob("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9xdXJhbi1qc29uQDMuMS4yL2Rpc3QvcXVyYW4uanNvbg==");
 
-    fetch(baseApi + "/surah")
+    fetch(cdnUrl)
         .then(res => res.json())
         .then(data => {
-            data.data.forEach(surah => {
+            quranData = data;
+            data.forEach((surah, idx) => {
                 let option = document.createElement('option');
-                option.value = surah.number;
-                option.text = surah.number + ". " + surah.englishName + " (" + surah.name + ")";
+                option.value = idx;
+                option.text = surah.id + ". " + surah.transliteration + " (" + surah.name + ")";
+                surahSelect.appendChild(option);
             });
             updateAyahDropdown();
+        })
+        .catch(err => {
+            quranDisplay.innerText = "Ralat memuat turun data. Sila semak internet.";
         });
 
     surahSelect.addEventListener('change', updateAyahDropdown);
@@ -63,42 +66,36 @@ const baseApi = atob("aHR0cHM6Ly9hcGkuYWxxdXJhbi5jbG91ZC92MQ==");
 
     function updateAyahDropdown() {
         ayahSelect.innerHTML = '';
-        const selectedOption = surahSelect.options[surahSelect.selectedIndex];
-        const totalAyahs = selectedOption.dataset.ayahs;
-        for (let i = 1; i <= totalAyahs; i++) {
+        const surah = quranData[surahSelect.value];
+        surah.verses.forEach((verse, idx) => {
             let option = document.createElement('option');
-            option.value = i;
-            option.text = "Ayat " + i;
+            option.value = idx;
+            option.text = "Ayat " + verse.id;
             ayahSelect.appendChild(option);
-        }
+        });
         loadAyahText();
     }
 
     function loadAyahText() {
-        const surah = surahSelect.value;
-        const ayah = ayahSelect.value;
-        quranDisplay.innerHTML = 'Memuatkan ayat...';
+        const surah = quranData[surahSelect.value];
+        const verse = surah.verses[ayahSelect.value];
+        const text = verse.text;
         
-        fetch(baseApi + "/ayah/" + surah + ":" + ayah + "/quran-simple")
-            .then(res => res.json())
-            .then(data => {
-                const text = data.data.text;
-                currentWords = text.split(' ');
-                quranDisplay.innerHTML = '';
-                currentWords.forEach((word, index) => {
-                    let span = document.createElement('span');
-                    span.innerText = word;
-                    span.className = 'word';
-                    span.id = 'word-' + index;
-                    quranDisplay.appendChild(span);
-                });
-            });
+        currentWords = text.split(' ');
+        quranDisplay.innerHTML = '';
+        currentWords.forEach((word, index) => {
+            let span = document.createElement('span');
+            span.innerText = word;
+            span.className = 'word';
+            span.id = 'word-' + index;
+            quranDisplay.appendChild(span);
+        });
     }
 
     function normalizeArabic(text) {
         return text
-            .replace(/[\u064B-\u065F\u0670]/g, '')
-            .replace(/[أإآ]/g, 'ا')
+            .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+            .replace(/[أإآٱ]/g, 'ا')
             .replace(/ى/g, 'ي')
             .replace(/ة/g, 'ه')
             .trim();
