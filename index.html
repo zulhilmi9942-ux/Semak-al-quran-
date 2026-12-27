@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Semak Bacaan Al-Quran</title>
+    <style>
+        body { font-family: sans-serif; background-color: #f4f6f9; color: #333; margin: 0; padding: 20px; text-align: center; direction: ltr; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h2 { color: #1e6f5c; margin-top: 0; }
+        select, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 1px solid #ccc; font-size: 16px; }
+        button { background-color: #1e6f5c; color: white; border: none; font-weight: bold; cursor: pointer; }
+        button.recording { background-color: #d9534f; }
+        #quran-display { direction: rtl; font-size: 32px; line-height: 2.2; margin: 25px 0; padding: 15px; background: #fafafa; border-radius: 10px; border: 1px solid #eee; min-height: 100px; }
+        .word { display: inline-block; margin: 0 5px; padding: 2px 5px; border-radius: 5px; }
+        .correct { color: #28a745; font-weight: bold; }
+        .wrong { color: #dc3545; background-color: #ffe6e6; font-weight: bold; text-decoration: underline; }
+        #status { font-size: 14px; color: #666; margin-top: 10px; }
+        #heard-text { direction: rtl; font-size: 20px; color: #555; margin-top: 15px; background: #eef; padding: 10px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Semak Lahn Jali</h2>
+    <select id="surah-select"></select>
+    <select id="ayah-select"></select>
+    <div id="quran-display">Memuatkan...</div>
+    <button id="mic-btn">🎤 Mula Baca (Tekan)</button>
+    <div id="status">Status: Sedia</div>
+    <div id="heard-text">Bacaan dikesan akan muncul di sini...</div>
+</div>
+
+<script>
+    const surahSelect = document.getElementById('surah-select');
+    const ayahSelect = document.getElementById('ayah-select');
+    const quranDisplay = document.getElementById('quran-display');
+    const micBtn = document.getElementById('mic-btn');
+    const statusText = document.getElementById('status');
+    const heardText = document.getElementById('heard-text');
+
+    let currentWords = [];
+    let isRecording = false;
+const baseApi = "https://" + "api." + "alquran.cloud" + "/v1";
+ 
+ 
+
+    fetch(baseApi + "/surah")
+        .then(res => res.json())
+        .then(data => {
+            data.data.forEach(surah => {
+                let option = document.createElement('option');
+                option.value = surah.number;
+                option.text = surah.number + ". " + surah.englishName + " (" + surah.name + ")";
+            });
+            updateAyahDropdown();
+        });
+
+    surahSelect.addEventListener('change', updateAyahDropdown);
+    ayahSelect.addEventListener('change', loadAyahText);
+
+    function updateAyahDropdown() {
+        ayahSelect.innerHTML = '';
+        const selectedOption = surahSelect.options[surahSelect.selectedIndex];
+        const totalAyahs = selectedOption.dataset.ayahs;
+        for (let i = 1; i <= totalAyahs; i++) {
+            let option = document.createElement('option');
+            option.value = i;
+            option.text = "Ayat " + i;
+            ayahSelect.appendChild(option);
+        }
+        loadAyahText();
+    }
+
+    function loadAyahText() {
+        const surah = surahSelect.value;
+        const ayah = ayahSelect.value;
+        quranDisplay.innerHTML = 'Memuatkan ayat...';
+        
+        fetch(baseApi + "/ayah/" + surah + ":" + ayah + "/quran-simple")
+            .then(res => res.json())
+            .then(data => {
+                const text = data.data.text;
+                currentWords = text.split(' ');
+                quranDisplay.innerHTML = '';
+                currentWords.forEach((word, index) => {
+                    let span = document.createElement('span');
+                    span.innerText = word;
+                    span.className = 'word';
+                    span.id = 'word-' + index;
+                    quranDisplay.appendChild(span);
+                });
+            });
+    }
+
+    function normalizeArabic(text) {
+        return text
+            .replace(/[\u064B-\u065F\u0670]/g, '')
+            .replace(/[أإآ]/g, 'ا')
+            .replace(/ى/g, 'ي')
+            .replace(/ة/g, 'ه')
+            .trim();
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+        statusText.innerText = "Sila buka di Google Chrome untuk guna mikrofon.";
+    } else {
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'ar-SA';
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        micBtn.addEventListener('click', () => {
+            if (!isRecording) {
+                currentWords.forEach((_, idx) => {
+                    document.getElementById('word-' + idx).className = 'word';
+                });
+                recognition.start();
+                isRecording = true;
+                micBtn.innerText = '🛑 Berhenti Baca';
+                micBtn.classList.add('recording');
+                statusText.innerText = 'Status: Mendengar...';
+            } else {
+                recognition.stop();
+                isRecording = false;
+                micBtn.innerText = '🎤 Mula Baca (Tekan)';
+                micBtn.classList.remove('recording');
+                statusText.innerText = 'Status: Berhenti';
+            }
+        });
+
+        recognition.onresult = (event) => {
+            let transcript = '';
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                transcript += event.results[i][0].transcript;
+            }
+            heardText.innerText = "Dikesan: " + transcript;
+
+            const spokenWords = normalizeArabic(transcript).split(' ');
+            spokenWords.forEach((spokenWord, index) => {
+                if (index < currentWords.length && spokenWord.length > 0) {
+                    const targetWord = normalizeArabic(currentWords[index]);
+                    const wordElement = document.getElementById('word-' + index);
+                    if (spokenWord === targetWord) {
+                        wordElement.className = 'word correct';
+                    } else {
+                        wordElement.className = 'word wrong';
+                    }
+                }
+            });
+        };
+
+        recognition.onerror = (event) => {
+            statusText.innerText = 'Ralat: ' + event.error;
+            isRecording = false;
+            micBtn.innerText = '🎤 Mula Baca (Tekan)';
+            micBtn.classList.remove('recording');
+        };
+    }
+</script>
+
+</body>
+</html>
