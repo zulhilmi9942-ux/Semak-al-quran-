@@ -65,11 +65,24 @@ isHaf=!isHaf;tgl.innerText=isHaf?"🙈 Hafazan: ON":"👁️ Bacaan: OFF";tgl.cl
 words.forEach((_,i)=>{let e=document.getElementById('w'+i);if(e&&!e.classList.contains('ok')&&!e.classList.contains('err'))e.classList.toggle('hid',isHaf);});
 };
 
+const norm=t=>t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/[أإآٱا]/g,'').replace(/[ىيئ]/g,'ي').replace(/[ةه]/g,'ه').replace(/[ؤو]/g,'و').replace(/ء/g,'').trim();
+
+function isMatch(a,b){
+if(!a||!b)return false;
+if(a===b)return true;
+let m=a.length,n=b.length;
+if(Math.abs(m-n)>2)return false;
+let dp=Array.from({length:m+1},(_,i)=>[i]);
+for(let j=1;j<=n;j++)dp[0][j]=j;
+for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]:1+Math.min(dp[i-1][j],dp[i][j-1],dp[i-1][j-1]);
+return (1-dp[m][n]/Math.max(m,n))>=0.72;
+}
+
 function loadP(p){
 disp.innerHTML='';disp.scrollTop=0;words=[];idx=0;trans=false;let lS=0,c=0;
 (pMap[p]||[]).forEach(a=>{
 if(a.sId!==lS){let h=document.createElement('div');h.className='hdr';h.innerText=a.sName+" ("+a.sEn+")";disp.appendChild(h);lS=a.sId;}
-a.txt.split(' ').forEach(w=>{if(w.trim()){
+a.txt.replace(/[\u06D6-\u06ED]/g,'').split(' ').forEach(w=>{if(norm(w).length>0){
 words.push(w);let sp=document.createElement('span');sp.innerText=w;sp.className=isHaf?'w hid':'w';sp.id='w'+c;
 sp.onclick=()=>sp.classList.remove('hid');disp.appendChild(sp);c++;
 }});
@@ -85,7 +98,6 @@ else st.innerText="Khatam! Tamat Juzuk 30.";
 }
 }
 
-const norm=t=>t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').trim();
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR)st.innerText="Sila guna Chrome.";
 else{
@@ -95,14 +107,20 @@ if(!isRec){rec.start();isRec=true;mic.innerText='🛑 Berhenti Baca';mic.classLi
 else{rec.stop();isRec=false;mic.innerText='🎤 Mula Baca (Tekan)';mic.classList.remove('rec');st.innerText='Status: Berhenti';}
 };
 rec.onresult=e=>{
-if(trans)return;let txt='';for(let i=e.resultIndex;i<e.results.length;++i)txt+=e.results[i][0].transcript+' ';
-hrd.innerText="Dikesan: "+txt;
-norm(txt).split(' ').filter(Boolean).forEach(sw=>{
-if(idx>=words.length||trans)return;
+if(trans)return;let fin='',intm='';
+for(let i=e.resultIndex;i<e.results.length;++i){
+if(e.results[i].isFinal)fin+=e.results[i][0].transcript+' ';
+else intm+=e.results[i][0].transcript+' ';
+}
+hrd.innerText="Dikesan: "+(fin||intm);
+let toProcess=fin?fin:intm,isFinal=Boolean(fin);
+toProcess.split(' ').forEach(raw=>{
+let sw=norm(raw);
+if(!sw||idx>=words.length||trans)return;
 let tw=norm(words[idx]),el=document.getElementById('w'+idx);
-if(sw===tw){el.className='w ok';el.scrollIntoView({behavior:'smooth',block:'center'});idx++;nextP();}
-else{
-let m=-1;for(let k=1;k<=3;k++)if(idx+k<words.length&&sw===norm(words[idx+k])){m=idx+k;break;}
+if(isMatch(sw,tw)){el.className='w ok';el.scrollIntoView({behavior:'smooth',block:'center'});idx++;nextP();}
+else if(isFinal){
+let m=-1;for(let k=1;k<=3;k++)if(idx+k<words.length&&isMatch(sw,norm(words[idx+k]))){m=idx+k;break;}
 if(m!==-1){for(let s=idx;s<m;s++)document.getElementById('w'+s).className='w err';let mEl=document.getElementById('w'+m);mEl.className='w ok';mEl.scrollIntoView({behavior:'smooth',block:'center'});idx=m+1;nextP();}
 else el.className='w err';
 }
