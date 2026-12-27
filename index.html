@@ -3,93 +3,205 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Semak Bacaan Al-Quran</title>
+    <title>Semak Hafazan Al-Quran (Ikut Juzuk)</title>
     <style>
-        body { font-family: sans-serif; background-color: #f4f6f9; color: #333; margin: 0; padding: 20px; text-align: center; direction: ltr; }
-        .container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-        h2 { color: #1e6f5c; margin-top: 0; }
-        select, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 1px solid #ccc; font-size: 16px; }
-        button { background-color: #1e6f5c; color: white; border: none; font-weight: bold; cursor: pointer; }
-        button.recording { background-color: #d9534f; }
-        #quran-display { direction: rtl; font-size: 32px; line-height: 2.2; margin: 25px 0; padding: 15px; background: #fafafa; border-radius: 10px; border: 1px solid #eee; min-height: 100px; }
-        .word { display: inline-block; margin: 0 5px; padding: 2px 5px; border-radius: 5px; }
-        .correct { color: #28a745; font-weight: bold; }
-        .wrong { color: #dc3545; background-color: #ffe6e6; font-weight: bold; text-decoration: underline; }
-        #status { font-size: 14px; color: #666; margin-top: 10px; }
-        #heard-text { direction: rtl; font-size: 20px; color: #555; margin-top: 15px; background: #eef; padding: 10px; border-radius: 8px; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; color: #222; margin: 0; padding: 12px; text-align: center; direction: ltr; }
+        .container { max-width: 700px; margin: auto; background: white; padding: 15px; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        h2 { color: #1e6f5c; margin: 0 0 12px 0; font-size: 20px; }
+        .controls { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+        select, button { padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 14px; }
+        select { flex: 1; min-width: 110px; background: #fff; font-weight: bold; }
+        .toggle-btn { background-color: #e9ecef; color: #333; font-weight: bold; cursor: pointer; flex: 1; min-width: 130px; border: 1px solid #ced4da; }
+        .toggle-btn.active { background-color: #1e6f5c; color: white; border-color: #1e6f5c; }
+        #mic-btn { width: 100%; background-color: #1e6f5c; color: white; border: none; font-weight: bold; cursor: pointer; margin-top: 8px; font-size: 16px; padding: 12px; }
+        #mic-btn.recording { background-color: #d9534f; animation: pulse 1.5s infinite; }
+        
+        #quran-display { direction: rtl; text-align: justify; font-size: 26px; line-height: 2.3; margin: 15px 0; padding: 15px; background: #fffdf7; border-radius: 10px; border: 1px solid #e6dec8; min-height: 250px; max-height: 55vh; overflow-y: auto; }
+        .surah-header { display: block; text-align: center; background: #e8f3ef; color: #1e6f5c; font-weight: bold; font-size: 20px; padding: 6px; margin: 10px 0; border-radius: 6px; }
+        .word { display: inline-block; margin: 0 3px; padding: 1px 4px; border-radius: 4px; transition: 0.2s; }
+        .hidden-word { color: transparent !important; background-color: #e2e6ea; border-bottom: 2px dashed #adb5bd; user-select: none; }
+        .correct { color: #198754 !important; background-color: transparent !important; font-weight: bold; }
+        .wrong { color: #dc3545 !important; background-color: #ffe6e6 !important; font-weight: bold; text-decoration: underline; }
+        .ayah-num { color: #1e6f5c; font-size: 18px; margin: 0 4px; font-weight: bold; }
+        
+        #status { font-size: 13px; color: #555; margin-top: 8px; }
+        #heard-text { direction: rtl; font-size: 16px; color: #444; margin-top: 10px; background: #f1f3f5; padding: 8px; border-radius: 8px; min-height: 24px; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h2>Semak Lahn Jali</h2>
-    <select id="surah-select"></select>
-    <select id="ayah-select"></select>
+    <h2>Semak Hafazan (Ikut Juzuk)</h2>
+    
+    <div class="controls">
+        <select id="juz-select"></select>
+        <select id="page-select"></select>
+        <button id="hafazan-toggle" class="toggle-btn active">🙈 Hafazan: ON</button>
+    </div>
+
     <div id="quran-display">Memuatkan...</div>
+    
     <button id="mic-btn">🎤 Mula Baca (Tekan)</button>
     <div id="status">Status: Sedia</div>
     <div id="heard-text">Bacaan dikesan akan muncul di sini...</div>
 </div>
 
 <script>
-    const surahSelect = document.getElementById('surah-select');
-    const ayahSelect = document.getElementById('ayah-select');
+    const juzSelect = document.getElementById('juz-select');
+    const pageSelect = document.getElementById('page-select');
+    const hafazanToggle = document.getElementById('hafazan-toggle');
     const quranDisplay = document.getElementById('quran-display');
     const micBtn = document.getElementById('mic-btn');
     const statusText = document.getElementById('status');
     const heardText = document.getElementById('heard-text');
 
-    let quranData = [];
-    let currentWords = [];
+    // Muka surat permulaan bagi setiap Juzuk (1 hingga 30) Mushaf Madinah
+    const juzStartPages = [
+        1, 22, 42, 62, 82, 102, 121, 142, 162, 182,
+        201, 222, 242, 262, 282, 302, 322, 342, 362, 382,
+        402, 422, 442, 462, 482, 502, 522, 542, 562, 582
+    ];
+
+    let pageWords = [];
+    let isHafazanMode = true;
     let isRecording = false;
+    let currentWordIndex = 0;
+    let isTransitioning = false;
 
-    const cdnUrl = atob("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9xdXJhbi1qc29uQDMuMS4yL2Rpc3QvcXVyYW4uanNvbg==");
-
-    fetch(cdnUrl)
-        .then(res => res.json())
-        .then(data => {
-            quranData = data;
-            data.forEach((surah, idx) => {
-                let option = document.createElement('option');
-                option.value = idx;
-                option.text = surah.id + ". " + surah.transliteration + " (" + surah.name + ")";
-                surahSelect.appendChild(option);
-            });
-            updateAyahDropdown();
-        })
-        .catch(err => {
-            quranDisplay.innerText = "Ralat memuat turun data. Sila semak internet.";
-        });
-
-    surahSelect.addEventListener('change', updateAyahDropdown);
-    ayahSelect.addEventListener('change', loadAyahText);
-
-    function updateAyahDropdown() {
-        ayahSelect.innerHTML = '';
-        const surah = quranData[surahSelect.value];
-        surah.verses.forEach((verse, idx) => {
-            let option = document.createElement('option');
-            option.value = idx;
-            option.text = "Ayat " + verse.id;
-            ayahSelect.appendChild(option);
-        });
-        loadAyahText();
+    // Jana senarai Juzuk 1 - 30
+    for (let j = 1; j <= 30; j++) {
+        let option = document.createElement('option');
+        option.value = j;
+        option.text = "Juzuk " + j;
+        juzSelect.appendChild(option);
     }
 
-    function loadAyahText() {
-        const surah = quranData[surahSelect.value];
-        const verse = surah.verses[ayahSelect.value];
-        const text = verse.text;
+    // Jana senarai Muka Surat 1 - 604
+    for (let i = 1; i <= 604; i++) {
+        let option = document.createElement('option');
+        option.value = i;
+        option.text = "M/S " + i;
+        pageSelect.appendChild(option);
+    }
+
+    // Kemaskini paparan Juzuk apabila Muka Surat bertukar
+    function syncJuzWithPage(pageNum) {
+        let detectedJuz = 1;
+        for (let j = 0; j < juzStartPages.length; j++) {
+            if (pageNum >= juzStartPages[j]) {
+                detectedJuz = j + 1;
+            } else {
+                break;
+            }
+        }
+        juzSelect.value = detectedJuz;
+    }
+
+    // Apabila pengguna pilih Juzuk, terus lompat ke muka surat awal Juzuk itu
+    juzSelect.addEventListener('change', () => {
+        const selectedJuz = parseInt(juzSelect.value);
+        const startPage = juzStartPages[selectedJuz - 1];
+        pageSelect.value = startPage;
+        loadPage(startPage);
+    });
+
+    pageSelect.addEventListener('change', () => {
+        const pageNum = parseInt(pageSelect.value);
+        syncJuzWithPage(pageNum);
+        loadPage(pageNum);
+    });
+
+    hafazanToggle.addEventListener('click', () => {
+        isHafazanMode = !isHafazanMode;
+        hafazanToggle.innerText = isHafazanMode ? "🙈 Hafazan: ON" : "👁️ Bacaan: OFF";
+        hafazanToggle.classList.toggle('active', isHafazanMode);
         
-        currentWords = text.split(' ');
-        quranDisplay.innerHTML = '';
-        currentWords.forEach((word, index) => {
-            let span = document.createElement('span');
-            span.innerText = word;
-            span.className = 'word';
-            span.id = 'word-' + index;
-            quranDisplay.appendChild(span);
+        pageWords.forEach((_, idx) => {
+            const el = document.getElementById('word-' + idx);
+            if (el && !el.classList.contains('correct') && !el.classList.contains('wrong')) {
+                if (isHafazanMode) el.classList.add('hidden-word');
+                else el.classList.remove('hidden-word');
+            }
         });
+    });
+
+    function loadPage(pageNum) {
+        quranDisplay.innerHTML = `Memuatkan Juzuk ${juzSelect.value} (Muka Surat ${pageNum})...`;
+        pageWords = [];
+        currentWordIndex = 0;
+        isTransitioning = false;
+
+        const apiUrl = atob("aHR0cHM6Ly9hcGkuYWxxdXJhbi5jbG91ZC92MS9wYWdlLw==") + pageNum + "/quran-simple";
+
+        fetch(apiUrl)
+            .then(res => res.json())
+            .then(data => {
+                quranDisplay.innerHTML = '';
+                quranDisplay.scrollTop = 0;
+                let lastSurah = 0;
+                let wordCounter = 0;
+
+                data.data.ayahs.forEach(ayah => {
+                    if (ayah.surah.number !== lastSurah) {
+                        let header = document.createElement('div');
+                        header.className = 'surah-header';
+                        header.innerText = ayah.surah.name + " (" + ayah.surah.englishName + ")";
+                        quranDisplay.appendChild(header);
+                        lastSurah = ayah.surah.number;
+                    }
+
+                    let text = ayah.text;
+                    if (ayah.numberInSurah === 1 && ayah.surah.number !== 1 && ayah.surah.number !== 9) {
+                        text = text.replace("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ", "");
+                    }
+
+                    const words = text.split(' ');
+                    words.forEach(word => {
+                        if (word.trim().length > 0) {
+                            pageWords.push(word);
+                            let span = document.createElement('span');
+                            span.innerText = word;
+                            span.className = isHafazanMode ? 'word hidden-word' : 'word';
+                            span.id = 'word-' + wordCounter;
+                            
+                            span.addEventListener('click', () => {
+                                span.classList.remove('hidden-word');
+                            });
+
+                            quranDisplay.appendChild(span);
+                            wordCounter++;
+                        }
+                    });
+
+                    let ayahBadge = document.createElement('span');
+                    ayahBadge.className = 'ayah-num';
+                    ayahBadge.innerText = `﴿${ayah.numberInSurah.toLocaleString('ar-EG')}﴾`;
+                    quranDisplay.appendChild(ayahBadge);
+                });
+            })
+            .catch(() => {
+                quranDisplay.innerText = "Ralat memuat turun muka surat. Sila semak internet.";
+            });
+    }
+
+    function checkPageCompletion() {
+        if (currentWordIndex >= pageWords.length && !isTransitioning && pageWords.length > 0) {
+            const currentPage = parseInt(pageSelect.value);
+            if (currentPage < 604) {
+                isTransitioning = true;
+                const nextPage = currentPage + 1;
+                statusText.innerText = `Status: Tamat M/S ${currentPage}. Beralih ke M/S ${nextPage}...`;
+                setTimeout(() => {
+                    pageSelect.value = nextPage;
+                    syncJuzWithPage(nextPage);
+                    loadPage(nextPage);
+                    statusText.innerText = `Status: Mendengar Juzuk ${juzSelect.value} (M/S ${nextPage})...`;
+                }, 1200);
+            } else {
+                statusText.innerText = "Status: Khatam! Tamat Juzuk 30 (M/S 604).";
+            }
+        }
     }
 
     function normalizeArabic(text) {
@@ -98,66 +210,11 @@
             .replace(/[أإآٱ]/g, 'ا')
             .replace(/ى/g, 'ي')
             .replace(/ة/g, 'ه')
+            .replace(/ؤ/g, 'و')
+            .replace(/ئ/g, 'ي')
             .trim();
     }
 
+    loadPage(1);
+
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-        statusText.innerText = "Sila buka di Google Chrome untuk guna mikrofon.";
-    } else {
-        const recognition = new SpeechRecognition();
-        recognition.lang = 'ar-SA';
-        recognition.continuous = true;
-        recognition.interimResults = true;
-
-        micBtn.addEventListener('click', () => {
-            if (!isRecording) {
-                currentWords.forEach((_, idx) => {
-                    document.getElementById('word-' + idx).className = 'word';
-                });
-                recognition.start();
-                isRecording = true;
-                micBtn.innerText = '🛑 Berhenti Baca';
-                micBtn.classList.add('recording');
-                statusText.innerText = 'Status: Mendengar...';
-            } else {
-                recognition.stop();
-                isRecording = false;
-                micBtn.innerText = '🎤 Mula Baca (Tekan)';
-                micBtn.classList.remove('recording');
-                statusText.innerText = 'Status: Berhenti';
-            }
-        });
-
-        recognition.onresult = (event) => {
-            let transcript = '';
-            for (let i = event.resultIndex; i < event.results.length; ++i) {
-                transcript += event.results[i][0].transcript;
-            }
-            heardText.innerText = "Dikesan: " + transcript;
-
-            const spokenWords = normalizeArabic(transcript).split(' ');
-            spokenWords.forEach((spokenWord, index) => {
-                if (index < currentWords.length && spokenWord.length > 0) {
-                    const targetWord = normalizeArabic(currentWords[index]);
-                    const wordElement = document.getElementById('word-' + index);
-                    if (spokenWord === targetWord) {
-                        wordElement.className = 'word correct';
-                    } else {
-                        wordElement.className = 'word wrong';
-                    }
-                }
-            });
-        };
-
-        recognition.onerror = (event) => {
-            statusText.innerText = 'Ralat: ' + event.error;
-            isRecording = false;
-            micBtn.innerText = '🎤 Mula Baca (Tekan)';
-            micBtn.classList.remove('recording');
-        };
-    }
-</script>
-
-</body>
-</html>
